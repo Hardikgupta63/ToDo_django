@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Project Manager Dashboard</title>
+    <style>
+        :root {
+            --primary: #0f766e;
+            --primary-dark: #0369a1;
+            --bg: #f0f9ff;
+            --card: #ffffff;
+            --text: #0f172a;
+            --text-light: #475569;
+            --border: #cbd5e1;
+            --success: #16a34a;
+            --warning: #ea580c;
+            --danger: #dc2626;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(135deg, #0f766e15 0%, #0369a115 100%), var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .navbar {
+            background: var(--card);
+            border-bottom: 1px solid var(--border);
+            padding: 16px 0;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+        }
+        .navbar-content {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .navbar h1 { font-size: 1.5rem; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .user-info { display: flex; align-items: center; gap: 20px; }
+        .user-email { color: var(--text-light); font-weight: 500; }
+        .logout-btn { padding: 10px 18px; background: var(--danger); color: white; border: none; border-radius: 8px; cursor: pointer; font-weight: 600; transition: all 0.3s; }
+        .logout-btn:hover { background: #e53e3e; transform: translateY(-2px); }
+        .container { max-width: 1200px; margin: 0 auto; padding: 0 20px; }
+        .hero { background: linear-gradient(135deg, #0f766e 0%, #0369a1 100%); color: white; padding: 40px; border-radius: 16px; margin-bottom: 40px; box-shadow: 0 10px 30px rgba(15, 118, 110, 0.3); }
+        .hero h2 { font-size: 2rem; margin-bottom: 10px; }
+        .hero p { opacity: 0.95; font-size: 1.05rem; }
+        .grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 30px; margin-bottom: 40px; }
+        .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .panel h3 { font-size: 1.25rem; margin-bottom: 20px; color: var(--text); }
+        form { display: grid; gap: 16px; }
+        input, textarea, select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            background: #f7fafc;
+            color: var(--text);
+            transition: all 0.3s;
+        }
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(15, 118, 110, 0.1);
+        }
+        button[type="submit"] {
+            padding: 12px 20px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 12px rgba(15, 118, 110, 0.3);
+        }
+        button[type="submit"]:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(15, 118, 110, 0.4); }
+        .search-wrapper { display: flex; gap: 10px; margin-bottom: 20px; }
+        .search-wrapper input { flex: 1; }
+        .todo-list { display: grid; gap: 16px; max-height: 600px; overflow-y: auto; }
+        .todo-item {
+            background: linear-gradient(135deg, #f7fafc, #ffffff);
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 18px;
+            transition: all 0.3s;
+        }
+        .todo-item:hover { border-color: var(--primary); box-shadow: 0 4px 12px rgba(15, 118, 110, 0.15); transform: translateY(-2px); }
+        .todo-title { font-size: 1.05rem; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+        .todo-desc { color: var(--text-light); font-size: 0.95rem; margin-bottom: 12px; }
+        .todo-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .status-badge.pending { background: #f0f4ff; color: #0f766e; }
+        .status-badge.todo { background: #eff6ff; color: #0369a1; }
+        .status-badge.inprogress { background: #fffbeb; color: #d97706; }
+        .status-badge.completed { background: #ecfdf5; color: #048857; }
+        .action-buttons { display: flex; gap: 8px; }
+        .action-btn { padding: 8px 12px; border: 1px solid var(--border); background: #f7fafc; color: var(--text); border-radius: 6px; cursor: pointer; font-size: 0.9rem; transition: all 0.3s; text-decoration: none; }
+        .action-btn:hover { background: var(--border); }
+        .action-btn.danger { color: var(--danger); }
+        .action-btn.danger:hover { background: #fff5f5; }
+        .status-board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+        .status-card {
+            background: var(--card);
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .status-card:hover { transform: translateY(-4px); border-color: var(--primary); box-shadow: 0 8px 20px rgba(15, 118, 110, 0.15); }
+        .status-card-label { font-size: 0.9rem; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 12px; }
+        .status-card-count { font-size: 2.5rem; font-weight: 700; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .empty-message { text-align: center; color: var(--text-light); padding: 40px 20px; }
+        .empty-message p { font-size: 1.1rem; }
+        @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .status-board { grid-template-columns: repeat(2, 1fr); } .navbar-content { flex-direction: column; gap: 15px; } }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="navbar-content">
+            <h1>📊 Project Manager</h1>
+            <div class="user-info">
+                <span class="user-email">👤 {{ user.first_name|default:user.username }}</span>
+                <span class="user-email" style="color: #0f766e;">{{ user.email }}</span>
+                <a href="{% url 'logout' %}" class="logout-btn">Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="hero">
+            <h2>Welcome, {{ user.first_name|default:user.username }}</h2>
+            <p>Manage your projects efficiently and track their progress in real-time</p>
+        </div>
+
+        <div class="grid">
+            <div class="panel">
+                <h3>➕ Add New Project</h3>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="text" name="title" placeholder="Project Title" required>
+                    <textarea name="description" rows="4" placeholder="Project Description"></textarea>
+                    <select name="status">
+                        <option value="pending">📋 Pending</option>
+                        <option value="todo">📝 Todo</option>
+                        <option value="inprogress">⚡ In Progress</option>
+                        <option value="completed">✅ Completed</option>
+                    </select>
+                    <button type="submit">Submit Project</button>
+                </form>
+            </div>
+
+            <div class="panel">
+                <h3>📂 Your Projects</h3>
+                <div class="search-wrapper">
+                    <form method="get" style="flex: 1; display: flex;">
+                        <input type="text" name="q" value="{{ query }}" placeholder="Search projects...">
+                    </form>
+                </div>
+
+                {% if todos %}
+                    <div class="todo-list">
+                        {% for todo in todos %}
+                            <div class="todo-item">
+                                <div class="todo-title">{{ todo.title }}</div>
+                                <div class="todo-desc">{{ todo.description|default:"No description added." }}</div>
+                                <div class="todo-meta">
+                                    <span class="status-badge {{ todo.status }}">{{ todo.get_status_display }}</span>
+                                    <div class="action-buttons">
+                                        <a href="{% url 'edit_todo' todo.id %}" class="action-btn">Edit</a>
+                                        <a href="{% url 'delete_todo' todo.id %}" class="action-btn danger" onclick="return confirm('Delete this project?');">Delete</a>
+                                    </div>
+                                </div>
+                                <form method="post" action="{% url 'change_status' todo.id %}" style="margin-top: 12px;">
+                                    {% csrf_token %}
+                                    <select name="status" onchange="this.form.submit();">
+                                        <option value="pending" {% if todo.status == 'pending' %}selected{% endif %}>Pending</option>
+                                        <option value="todo" {% if todo.status == 'todo' %}selected{% endif %}>Todo</option>
+                                        <option value="inprogress" {% if todo.status == 'inprogress' %}selected{% endif %}>In Progress</option>
+                                        <option value="completed" {% if todo.status == 'completed' %}selected{% endif %}>Completed</option>
+                                    </select>
+                                </form>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-message">
+                        <p>No projects yet. Create one to get started!</p>
+                    </div>
+                {% endif %}
+
+                <div class="status-board" style="margin-top: 30px;">
+                    <div class="status-card">
+                        <div class="status-card-label">📋 Pending</div>
+                        <div class="status-card-count">{{ status_counts.pending }}</div>
+                    </div>
+                    <div class="status-card">
+                        <div class="status-card-label">📝 Todo</div>
+                        <div class="status-card-count">{{ status_counts.todo }}</div>
+                    </div>
+                    <div class="status-card">
+                        <div class="status-card-label">⚡ In Progress</div>
+                        <div class="status-card-count">{{ status_counts.inprogress }}</div>
+                    </div>
+                    <div class="status-card">
+                        <div class="status-card-label">✅ Completed</div>
+                        <div class="status-card-count">{{ status_counts.completed }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+        {% comment %} .hero h2 { font-size: 2rem; margin-bottom: 10px; }
+        .hero p { opacity: 0.95; font-size: 1.05rem; }
+        .grid { display: grid; grid-template-columns: 1fr 1.3fr; gap: 30px; margin-bottom: 40px; }
+        .panel { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 30px; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
+        .panel h3 { font-size: 1.25rem; margin-bottom: 20px; color: var(--text); }
+        form { display: grid; gap: 16px; }
+        input, textarea, select {
+            width: 100%;
+            padding: 12px 14px;
+            border: 1.5px solid var(--border);
+            border-radius: 8px;
+            font-size: 1rem;
+            background: #f7fafc;
+            color: var(--text);
+            transition: all 0.3s;
+        }
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: var(--primary);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+        button[type="submit"] {
+            padding: 12px 20px;
+            background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 12px rgba(102, 126, 234, 0.3);
+        }
+        button[type="submit"]:hover { transform: translateY(-2px); box-shadow: 0 6px 16px rgba(102, 126, 234, 0.4); }
+        .search-wrapper { display: flex; gap: 10px; margin-bottom: 20px; }
+        .search-wrapper input { flex: 1; }
+        .todo-list { display: grid; gap: 16px; max-height: 600px; overflow-y: auto; }
+        .todo-item {
+            background: linear-gradient(135deg, #f7fafc, #ffffff);
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 18px;
+            transition: all 0.3s;
+        }
+        .todo-item:hover { border-color: var(--primary); box-shadow: 0 4px 12px rgba(102, 126, 234, 0.15); transform: translateY(-2px); }
+        .todo-title { font-size: 1.05rem; font-weight: 600; margin-bottom: 8px; color: var(--text); }
+        .todo-desc { color: var(--text-light); font-size: 0.95rem; margin-bottom: 12px; }
+        .todo-meta { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+        .status-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+        .status-badge.pending { background: #f0f4ff; color: #667eea; }
+        .status-badge.todo { background: #eff6ff; color: #2563eb; }
+        .status-badge.inprogress { background: #fffbeb; color: #d97706; }
+        .status-badge.completed { background: #ecfdf5; color: #048857; }
+        .action-buttons { display: flex; gap: 8px; }
+        .action-btn { padding: 8px 12px; border: 1px solid var(--border); background: #f7fafc; color: var(--text); border-radius: 6px; cursor: pointer; font-size: 0.9rem; transition: all 0.3s; text-decoration: none; }
+        .action-btn:hover { background: var(--border); }
+        .action-btn.danger { color: var(--danger); }
+        .action-btn.danger:hover { background: #fff5f5; }
+        .status-board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+        .status-card {
+            background: var(--card);
+            border: 1.5px solid var(--border);
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+            transition: all 0.3s;
+        }
+        .status-card:hover { transform: translateY(-4px); border-color: var(--primary); box-shadow: 0 8px 20px rgba(102, 126, 234, 0.15); }
+        .status-card-label { font-size: 0.9rem; color: var(--text-light); text-transform: uppercase; letter-spacing: 0.5px; font-weight: 600; margin-bottom: 12px; }
+        .status-card-count { font-size: 2.5rem; font-weight: 700; background: linear-gradient(135deg, var(--primary), var(--primary-dark)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .empty-message { text-align: center; color: var(--text-light); padding: 40px 20px; }
+        .empty-message p { font-size: 1.1rem; }
+        @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } .status-board { grid-template-columns: repeat(2, 1fr); } .navbar-content { flex-direction: column; gap: 15px; } }
+    </style>
+</head>
+<body>
+    <div class="navbar">
+        <div class="navbar-content">
+            <h1>📊 Project Manager</h1>
+            <div class="user-info">
+                <span class="user-email">👤 {{ user.first_name|default:user.username }}</span>
+                <span class="user-email" style="color: #667eea;">{{ user.email }}</span>
+                <a href="{% url 'logout' %}" class="logout-btn">Logout</a>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="hero">
+            <h2>Welcome, {{ user.first_name|default:user.username }}</h2>
+            <p>Manage your projects efficiently and track their progress in real-time</p>
+        </div>
+
+        <div class="grid">
+            <div class="panel">
+                <h3>➕ Add New Project</h3>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="text" name="title" placeholder="Project Title" required>
+                    <textarea name="description" rows="4" placeholder="Project Description"></textarea>
+                    <select name="status">
+                        <option value="pending">📋 Pending</option>
+                        <option value="todo">📝 Todo</option>
+                        <option value="inprogress">⚡ In Progress</option>
+                        <option value="completed">✅ Completed</option>
+                    </select>
+                    <button type="submit">Submit Project</button>
+                </form>
+            </div>
+
+            <div class="panel">
+                <h3>📂 Your Projects</h3>
+                <div class="search-wrapper">
+                    <form method="get" style="flex: 1; display: flex;">
+                        <input type="text" name="q" value="{{ query }}" placeholder="Search projects...">
+                    </form>
+                </div>
+
+                {% if todos %}
+                    <div class="todo-list">
+                        {% for todo in todos %}
+                            <div class="todo-item">
+                                <div class="todo-title">{{ todo.title }}</div>
+                                <div class="todo-desc">{{ todo.description|default:"No description added." }}</div>
+                                <div class="todo-meta">
+                                    <span class="status-badge {{ todo.status }}">{{ todo.get_status_display }}</span>
+                                    <div class="action-buttons">
+                                        <a href="{% url 'edit_todo' todo.id %}" class="action-btn">Edit</a>
+                                        <a href="{% url 'delete_todo' todo.id %}" class="action-btn danger" onclick="return confirm('Delete this project?');">Delete</a>
+                                    </div>
+                                </div>
+                                <form method="post" action="{% url 'change_status' todo.id %}" style="margin-top: 12px;">
+                                    {% csrf_token %}
+                                    <select name="status" onchange="this.form.submit();">
+                                        <option value="pending" {% if todo.status == 'pending' %}selected{% endif %}>Pending</option>
+                                        <option value="todo" {% if todo.status == 'todo' %}selected{% endif %}>Todo</option>
+                                        <option value="inprogress" {% if todo.status == 'inprogress' %}selected{% endif %}>In Progress</option>
+                                        <option value="completed" {% if todo.status == 'completed' %}selected{% endif %}>Completed</option>
+                                    </select>
+                                </form>
+                            </div>
+                        {% endfor %}
+                    </div>
+                {% else %}
+                    <div class="empty-message">
+                        <p>No projects yet. Create one to get started!</p>
+                    </div>
+                {% endif %}
+
+                <div class="status-board" style="margin-top: 30px;">
+                    <div class="status-card">
+                        <div class="status-card-label">📋 Pending</div>
+                        <div class="status-card-count">{{ status_counts.pending }}</div>
+                    </div>
+                    <div class="status-card">
+                        <div class="status-card-label">📝 Todo</div>
+                        <div class="status-card-count">{{ status_counts.todo }}</div>
+                    </div>
+                    <div class="status-card">
+                        <div class="status-card-label">⚡ In Progress</div>
+                        <div class="status-card-count">{{ status_counts.inprogress }}</div>
+                    </div>
+                    <div class="status-card">
+                        <div class="status-card-label">✅ Completed</div>
+                        <div class="status-card-count">{{ status_counts.completed }}</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>
+
+        .badge.pending { background: rgba(148,163,184,0.2); color: #cbd5e1; }
+        .badge.todo { background: rgba(59,130,246,0.2); color: #bfdbfe; }
+        .mini-actions { display: flex; gap: 8px; }
+        .mini-actions a, .mini-actions button { padding: 7px 10px; border-radius: 10px; font-size: 0.85rem; }
+        .mini-actions button { background: #f1f5f9; color: var(--text); border: 1px solid var(--border); }
+        .status-board { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 20px; padding-top: 20px; border-top: 2px solid var(--border); }
+        .status-card { padding: 18px 16px; border-radius: 14px; background: linear-gradient(135deg, #ffffff, #f8fafc); border: 1.5px solid var(--border); text-align: center; transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease; }
+        .status-card:hover { transform: translateY(-4px); border-color: var(--accent-2); box-shadow: 0 8px 20px rgba(6,182,212,0.15); }
+        .status-card strong { display: block; margin-bottom: 10px; font-size: 0.95rem; color: var(--text); text-transform: uppercase; letter-spacing: 0.5px; }
+        .status-count { font-size: 2.2rem; font-weight: 700; background: linear-gradient(135deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .status-card.pending { border-color: rgba(148,163,184,0.4); background: linear-gradient(135deg, #f1f5f9, #f8fafc); }
+        .status-card.pending strong { color: #475569; }
+        .status-card.todo { border-color: rgba(59,130,246,0.4); background: linear-gradient(135deg, #eff6ff, #f8fafc); }
+        .status-card.todo strong { color: #1e40af; }
+        .status-card.inprogress { border-color: rgba(245,158,11,0.4); background: linear-gradient(135deg, #fffbeb, #f8fafc); }
+        .status-card.inprogress strong { color: #92400e; }
+        .status-card.completed { border-color: rgba(16,185,129,0.4); background: linear-gradient(135deg, #ecfdf5, #f8fafc); }
+        .status-card.completed strong { color: #065f46; }
+        @media (max-width: 900px) { .content, .status-board { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="hero">
+            <h1>✨ Awesome Project Board</h1>
+            <p>Create tasks, choose their progress, and keep your day beautifully organized.</p>
+        </div>
+        <div class="content">
+            <div class="panel">
+                <h2>Add a new project</h2>
+                <form method="post">
+                    {% csrf_token %}
+                    <input type="text" name="title" placeholder="Project Title" required>
+                    <textarea name="description" rows="4" placeholder="Project Description"></textarea>
+                    <select name="status">
+                        <option value="pending">Pending</option>
+                        <option value="todo">Todo</option>
+                        <option value="inprogress">In Progress</option>
+                        <option value="completed">Completed</option>
+                    </select>
+                    <button type="submit">Submit Project</button>
+                </form>
+            </div>
+            <div class="panel">
+                <h2>Your Projects</h2>
+                <div class="toolbar">
+                    <form method="get">
+                        <input class="search-box" type="text" name="q" value="{{ query }}" placeholder="Search tasks...">
+                    </form>
+                </div>
+                <div class="todo-list">
+                    {% for todo in todos %}
+                        <div class="todo-item">
+                            <h3>{{ todo.title }}</h3>
+                            <p>{{ todo.description|default:"No description added." }}</p>
+                            <div class="row">
+                                <span class="badge {{ todo.status }}">{{ todo.get_status_display }}</span>
+                                <div class="mini-actions">
+                                    <a class="action-btn" href="{% url 'edit_todo' todo.id %}">Edit</a>
+                                    <a class="action-btn" href="{% url 'delete_todo' todo.id %}">Delete</a>
+                                </div>
+                            </div>
+                            <form method="post" action="{% url 'change_status' todo.id %}" style="margin-top: 10px;">
+                                {% csrf_token %}
+                                <select name="status">
+                                    <option value="pending" {% if todo.status == 'pending' %}selected{% endif %}>Pending</option>
+                                    <option value="todo" {% if todo.status == 'todo' %}selected{% endif %}>Todo</option>
+                                    <option value="inprogress" {% if todo.status == 'inprogress' %}selected{% endif %}>In Progress</option>
+                                    <option value="completed" {% if todo.status == 'completed' %}selected{% endif %}>Completed</option>
+                                </select>
+                                <button type="submit" style="margin-top:8px;">Update Status</button>
+                            </form>
+                        </div>
+                    {% empty %}
+                        <p>No projects yet. Add your first one!</p>
+                    {% endfor %}
+                </div>
+                <div class="status-board">
+                    <div class="status-card pending"><strong>📋 Pending</strong><div class="status-count">{{ status_counts.pending }}</div></div>
+                    <div class="status-card todo"><strong>📝 Todo</strong><div class="status-count">{{ status_counts.todo }}</div></div>
+                    <div class="status-card inprogress"><strong>⚡ In Progress</strong><div class="status-count">{{ status_counts.inprogress }}</div></div>
+                    <div class="status-card completed"><strong>✅ Completed</strong><div class="status-count">{{ status_counts.completed }}</div></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html> {% endcomment %}
